@@ -1,0 +1,6 @@
+name,email,company,tenure,MonthlyCharges,TotalCharges,SeniorCitizen,gender,Partner,Dependents,PhoneService,MultipleLines,InternetService,OnlineSecurity,OnlineBackup,DeviceProtection,TechSupport,StreamingTV,StreamingMovies,Contract,PaperlessBilling,PaymentMethod
+Demo Customer 1,demo1@example.com,Demo Telco,1,29.85,29.85,0,Female,Yes,No,No,No phone service,DSL,No,Yes,No,No,No,No,Month-to-month,Yes,Electronic check
+Demo Customer 2,demo2@example.com,Demo Telco,2,89.10,178.20,0,Female,Yes,No,Yes,Yes,Fiber optic,No,No,No,No,No,No,Month-to-month,Yes,Electronic check
+Demo Customer 3,demo3@example.com,Demo Telco,24,65.50,1572.00,0,Male,Yes,Yes,Yes,Yes,DSL,Yes,Yes,Yes,Yes,No,No,One year,No,Credit card (automatic)
+Demo Customer 4,demo4@example.com,Demo Telco,60,45.20,2712.00,1,Male,No,No,Yes,No,DSL,Yes,No,Yes,No,Yes,Yes,Two year,No,Bank transfer (automatic)
+Demo Customer 5,demo5@example.com,Demo Telco,8,99.95,799.60,0,Female,No,No,Yes,Yes,Fiber optic,No,No,No,No,Yes,Yes,Month-to-month,Yes,Electronic check

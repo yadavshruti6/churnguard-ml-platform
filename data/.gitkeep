@@ -1,0 +1,2 @@
+# placeholder — the SQLite database is created automatically on first run
+# at DATABASE_PATH (default data/churnguard.db). Do not commit a real .db file.
