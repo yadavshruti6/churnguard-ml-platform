@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: churnguard-ml-platform
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_PATH
+        value: data/churnguard.db
+      - key: PYTHON_VERSION
+        value: 3.12.0
+    healthCheckPath: /health

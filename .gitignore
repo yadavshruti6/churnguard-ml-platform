@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+data/churnguard.db
+tests/test.db
+*.db
+.DS_Store
+.pytest_cache/
