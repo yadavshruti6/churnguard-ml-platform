@@ -96,3 +96,21 @@ Then run the live-test checklist in `DEPLOY-BRIEF.md` §5 against the Render URL
 - `train.py` end-to-end (it re-downloads the IBM CSV and retrains; expected winner GradientBoosting, F1 ≈ 0.5895 — "≈" because versions/split can shift it slightly; if it differs, update the README only to the new measured `metrics.json`).
 - `seed.py` end-to-end.
 - Whether `scikit-learn==1.9.1` / `pandas==3.1.1` install cleanly on Render's Python 3.12 image (pins match the original ml-service, which installed locally on 29 Nov 2026 — but Render was not tested).
+
+
+## ✅ LIVE — deployed & verified on Render, 1 Dec 2026 ~19:36 IST
+
+- Live URL: https://churnguard-ml-platform.onrender.com
+- Render service: `churnguard-ml-platform`, region Singapore, Free plan ($0/month), Python 3.12.0, build `pip install -r requirements.txt`, start `uvicorn app:app --host 0.0.0.0 --port $PORT`, health check path `/health`. First deploy 1 Dec 2026 19:28 IST — "Deploy succeeded | Live", duration 1m 34s, source commit `5dc715d`.
+- Repo: https://github.com/yadavshruti6/churnguard-ml-platform — 22 files, 7 commits. `model/metrics.json` verified in the repo: accuracy 0.8062, ROC-AUC 0.8433 (not edited).
+- This section supersedes the "Live deployment (no URL exists…)" bullet under "Not yet verified" above.
+
+Live checklist (DEPLOY-BRIEF.md §5) — all 8 steps passed:
+1. `GET /health` (19:31 IST) → 200 `{"status":"ok","model_loaded":true,"model_name":"GradientBoostingClassifier","database":"sqlite","database_path":"data/churnguard.db"}`
+2. `GET /model-info` (19:31 IST) → 200, model_name `GradientBoostingClassifier`, accuracy 0.8062, precision 0.6735, recall 0.5241, f1 0.5895, roc_auc 0.8433, n_samples 7043, test_size 1409.
+3. `POST /predict` sample row (tenure 1, MonthlyCharges 29.85, Contract Month-to-month) (19:31 IST) → 200, churn_probability 0.4878, risk_level "medium".
+4. `POST /predict` with `"Contract":"Five year"` (19:31 IST) → 422 `literal_error` on `body.Contract`.
+5. UI `/` (19:31 IST) → loads; metrics table shows the 5 measured metrics; "Fill sample customer" + Predict → "Churn probability: 0.4878 medium".
+6. CSV upload of the 5-row sample (19:36 IST) → "Imported 5, predicted 5, errors: 0"; dashboard: Total customers 5, Avg churn risk 0.4467, Revenue at risk $189.05, High-risk 2; top-risk table populated.
+7. `GET /api/dashboard` (19:36 IST) → `total_customers: 5`, avg_churn_risk 0.4467, revenue_at_risk 189.05, high_risk_count 2.
+8. Live URL recorded: https://churnguard-ml-platform.onrender.com
