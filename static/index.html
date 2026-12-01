@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChurnGuard ML Platform — Customer Churn Prediction</title>
+<style>
+  *{box-sizing:border-box} body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f6f7fb;color:#1a2233}
+  header{background:#0f2040;color:#fff;padding:28px 20px} header h1{margin:0 0 6px;font-size:28px} header p{margin:0;opacity:.85;max-width:760px}
+  .wrap{max-width:1080px;margin:0 auto;padding:20px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
+  .card{background:#fff;border:1px solid #e3e6ee;border-radius:12px;padding:16px}
+  .card h3{margin:0 0 4px;font-size:13px;color:#667085;text-transform:uppercase;letter-spacing:.04em}
+  .card .big{font-size:28px;font-weight:700}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .panel{background:#fff;border:1px solid #e3e6ee;border-radius:12px;padding:18px}
+  .panel h2{margin-top:0;font-size:18px}
+  label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+  input,select{width:100%;padding:9px 10px;border:1px solid #cbd2e0;border-radius:8px;font-size:14px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button{background:#0f2040;color:#fff;border:0;border-radius:8px;padding:11px 16px;font-size:15px;cursor:pointer;margin-top:14px}
+  button.secondary{background:#fff;color:#0f2040;border:1px solid #0f2040}
+  button:disabled{opacity:.55;cursor:wait}
+  .result{margin-top:14px;padding:14px;border-radius:10px;background:#eef6ff;border:1px solid #bcd8f5;display:none}
+  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;font-size:13px}
+  .low{background:#dcfce7;color:#166534}.medium{background:#fef3c7;color:#92400e}.high{background:#fee2e2;color:#991b1b}
+  table{width:100%;border-collapse:collapse;font-size:14px} th,td{padding:8px;border-bottom:1px solid #eef0f5;text-align:left}
+  .muted{color:#667085;font-size:13px} .err{color:#b91c1c} .ok{color:#166534}
+  #loading{display:none;color:#0f2040;font-weight:600;margin-top:10px}
+  .metrics td:first-child{font-weight:600}
+  footer{padding:20px;text-align:center;color:#667085;font-size:13px}
+  a{color:#0f2040}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap" style="padding:0">
+    <h1>ChurnGuard ML Platform</h1>
+    <p>Real GradientBoosting churn model (IBM Telco, 7,043 customers) served by FastAPI, stored in SQLite.
+    Score one customer, upload a CSV, and see revenue at risk — no external database or API key needed.</p>
+    <p id="modelStatus" class="muted" style="color:#cbd5e1;margin-top:8px">Checking model status…</p>
+  </div>
+</header>
+<main class="wrap">
+  <section class="cards" id="dashCards">
+    <div class="card"><h3>Total customers</h3><div class="big" id="dTotal">—</div></div>
+    <div class="card"><h3>Avg churn risk</h3><div class="big" id="dAvg">—</div></div>
+    <div class="card"><h3>Revenue at risk</h3><div class="big" id="dRev">—</div></div>
+    <div class="card"><h3>High-risk</h3><div class="big" id="dHigh">—</div></div>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>🔮 Predict churn for one customer</h2>
+      <p class="muted">All 19 model features. <button class="secondary" type="button" id="fillSample" style="margin:0;padding:6px 10px;font-size:13px">Fill sample customer</button></p>
+      <form id="predictForm">
+        <div class="row">
+          <div><label>Tenure (months)</label><input name="tenure" type="number" min="0" max="200" value="1" required></div>
+          <div><label>Monthly charges ($)</label><input name="MonthlyCharges" type="number" step="0.01" min="0" value="29.85" required></div>
+          <div><label>Total charges ($)</label><input name="TotalCharges" type="number" step="0.01" min="0" value="29.85" required></div>
+          <div><label>Senior citizen</label><select name="SeniorCitizen"><option value="0">No</option><option value="1">Yes</option></select></div>
+          <div><label>Gender</label><select name="gender"><option>Female</option><option>Male</option></select></div>
+          <div><label>Partner</label><select name="Partner"><option>Yes</option><option>No</option></select></div>
+          <div><label>Dependents</label><select name="Dependents"><option>No</option><option>Yes</option></select></div>
+          <div><label>Phone service</label><select name="PhoneService"><option>No</option><option>Yes</option></select></div>
+          <div><label>Multiple lines</label><select name="MultipleLines"><option>No phone service</option><option>Yes</option><option>No</option></select></div>
+          <div><label>Internet service</label><select name="InternetService"><option>DSL</option><option>Fiber optic</option><option>No</option></select></div>
+          <div><label>Online security</label><select name="OnlineSecurity"><option>No</option><option>Yes</option><option>No internet service</option></select></div>
+          <div><label>Online backup</label><select name="OnlineBackup"><option>Yes</option><option>No</option><option>No internet service</option></select></div>
+          <div><label>Device protection</label><select name="DeviceProtection"><option>No</option><option>Yes</option><option>No internet service</option></select></div>
+          <div><label>Tech support</label><select name="TechSupport"><option>No</option><option>Yes</option><option>No internet service</option></select></div>
+          <div><label>Streaming TV</label><select name="StreamingTV"><option>No</option><option>Yes</option><option>No internet service</option></select></div>
+          <div><label>Streaming movies</label><select name="StreamingMovies"><option>No</option><option>Yes</option><option>No internet service</option></select></div>
+          <div><label>Contract</label><select name="Contract"><option>Month-to-month</option><option>One year</option><option>Two year</option></select></div>
+          <div><label>Paperless billing</label><select name="PaperlessBilling"><option>Yes</option><option>No</option></select></div>
+          <div><label>Payment method</label><select name="PaymentMethod"><option>Electronic check</option><option>Mailed check</option><option>Bank transfer (automatic)</option><option>Credit card (automatic)</option></select></div>
+        </div>
+        <button type="submit" id="predictBtn">Predict churn risk</button>
+        <div id="loading">Scoring with the real model…</div>
+        <div class="result" id="result"></div>
+        <p class="err" id="formError"></p>
+      </form>
+    </section>
+
+    <section>
+      <div class="panel" style="margin-bottom:16px">
+        <h2>📊 Model evaluation (measured, not invented)</h2>
+        <p class="muted">Test set n = 1,409 · train n = 5,634 · IBM Telco 7,043 rows.</p>
+        <table class="metrics" id="metricsTable"><tr><td>Loading model info…</td></tr></table>
+        <p class="muted"><strong>Honest limit:</strong> recall 0.5241 — about half of real churners are missed, so this is a
+        prioritisation tool, not a guarantee. Precision 0.6735 means roughly a third of high-risk flags are false alarms.
+        Top factors are a heuristic (importance × deviation), <strong>not SHAP</strong>.</p>
+      </div>
+      <div class="panel" style="margin-bottom:16px">
+        <h2>📁 Batch score via CSV upload</h2>
+        <p class="muted">Upload a CSV with the 19 feature columns plus <code>name</code> / <code>email</code> / <code>company</code>.
+        <a href="/api/sample.csv">Download sample CSV</a>. Invalid rows are reported per row; valid rows still import.</p>
+        <input type="file" id="csvFile" accept=".csv">
+        <button type="button" id="uploadBtn">Upload &amp; score CSV</button>
+        <p id="uploadMsg" class="muted"></p>
+      </div>
+      <div class="panel">
+        <h2>⚠️ Highest-risk customers</h2>
+        <table id="topTable"><tr><td class="muted">No scored customers yet — upload the sample CSV or score a customer.</td></tr></table>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel" style="margin-top:16px">
+    <h2>👥 Customers</h2>
+    <p><input id="search" placeholder="Search by name or email…" style="max-width:320px">
+    <button class="secondary" type="button" id="refreshBtn" style="margin:0 0 0 8px">Refresh</button></p>
+    <div style="overflow-x:auto"><table id="custTable"><tr><td class="muted">Loading…</td></tr></table></div>
+  </section>
+</main>
+<footer>ChurnGuard ML Platform · Built by Shruti Yadav (B.Tech ECE, IIIT Kota, 2027) · Model: GradientBoosting on IBM Telco Customer Churn (public dataset) · Demo data only — no real customer data.</footer>
+<script>
+const $ = id => document.getElementById(id);
+const SAMPLE = {tenure:1,MonthlyCharges:29.85,TotalCharges:29.85,SeniorCitizen:0,gender:"Female",Partner:"Yes",Dependents:"No",PhoneService:"No",MultipleLines:"No phone service",InternetService:"DSL",OnlineSecurity:"No",OnlineBackup:"Yes",DeviceProtection:"No",TechSupport:"No",StreamingTV:"No",StreamingMovies:"No",Contract:"Month-to-month",PaperlessBilling:"Yes",PaymentMethod:"Electronic check"};
+// Sample = first row of the IBM Telco dataset (customer 7590-VHVEG), as documented in the original ChurnGuard tests.
+async function loadModel(){
+  try{
+    const r = await fetch("/model-info"); const d = await r.json();
+    if(!r.ok) throw new Error(d.detail||"model info unavailable");
+    $("modelStatus").textContent = `Model loaded: ${d.model_name} · trained on ${d.trained_on} · ${d.n_samples} rows`;
+    const m=d.metrics;
+    $("metricsTable").innerHTML = ["accuracy","precision","recall","f1","roc_auc"].map(k=>
+      `<tr><td>${k.toUpperCase()}</td><td>${m[k]}</td></tr>`).join("")
+      + `<tr><td>RandomForest (comparison)</td><td>accuracy ${d.comparison.RandomForestClassifier.accuracy} · ROC-AUC ${d.comparison.RandomForestClassifier.roc_auc}</td></tr>`;
+  }catch(e){ $("modelStatus").textContent = "Model not loaded yet — add model/churn_model.joblib + metrics.json (see README). Predictions will return 503 until then."; $("metricsTable").innerHTML="<tr><td>Model files not present in this deployment yet.</td></tr>"; }
+}
+async function loadDash(){
+  try{
+    const d = await (await fetch("/api/dashboard")).json();
+    $("dTotal").textContent=d.total_customers; $("dAvg").textContent=d.avg_churn_risk??"—";
+    $("dRev").textContent="$"+d.revenue_at_risk; $("dHigh").textContent=d.high_risk_count;
+    $("topTable").innerHTML = d.top_risk_customers.length
+      ? "<tr><th>Name</th><th>Probability</th><th>Risk</th></tr>"+d.top_risk_customers.map(c=>`<tr><td>${c.name}</td><td>${c.churn_probability}</td><td><span class="pill ${c.risk_level}">${c.risk_level}</span></td></tr>`).join("")
+      : "<tr><td class='muted'>No scored customers yet.</td></tr>";
+  }catch(e){}
+}
+async function loadCustomers(){
+  const q=$("search").value; const d=await (await fetch("/api/customers?limit=50"+(q?`&search=${encodeURIComponent(q)}`:""))).json();
+  $("custTable").innerHTML = d.customers.length
+    ? "<tr><th>Name</th><th>Email</th><th>Tenure</th><th>Monthly $</th><th>Contract</th><th>Risk</th><th></th></tr>"+d.customers.map(c=>{
+        const p=c.latest_prediction; return `<tr><td>${c.name}</td><td>${c.email}</td><td>${c.tenure}</td><td>${c.monthly_charges}</td><td>${c.contract}</td><td>${p?`<span class="pill ${p.risk_level}">${p.risk_level} ${p.churn_probability}</span>`:"unscored"}</td><td><button type="button" onclick="scoreCustomer(${c.id})" style="margin:0;padding:5px 10px;font-size:13px">Score</button></td></tr>`;}).join("")
+    : "<tr><td class='muted'>No customers yet — upload the sample CSV.</td></tr>";
+}
+async function scoreCustomer(id){
+  const r=await fetch(`/api/customers/${id}/predict`,{method:"POST"});
+  if(!r.ok){alert("Scoring failed: "+(await r.json()).detail);return;}
+  loadDash(); loadCustomers();
+}
+$("fillSample").onclick=()=>{const f=$("predictForm"); for(const[k,v]of Object.entries(SAMPLE)){ if(f.elements[k]) f.elements[k].value=v; }};
+$("predictForm").onsubmit=async e=>{
+  e.preventDefault(); $("formError").textContent=""; $("loading").style.display="block"; $("predictBtn").disabled=true;
+  const f=e.target, body={}; for(const k of Object.keys(SAMPLE)) body[k]= f.elements[k].type==="number"? Number(f.elements[k].value): f.elements[k].value;
+  body.SeniorCitizen=Number(body.SeniorCitizen);
+  try{
+    const r=await fetch("/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const d=await r.json(); if(!r.ok) throw new Error(d.detail||JSON.stringify(d));
+    const res=$("result"); res.style.display="block";
+    res.innerHTML=`<strong>Churn probability: ${d.churn_probability}</strong> <span class="pill ${d.risk_level}">${d.risk_level}</span>
+      <p><strong>Top drivers (heuristic, not SHAP):</strong> ${d.top_factors.map(x=>`${x.feature} (${x.contribution})`).join(", ")||"—"}</p>
+      <p class="muted">${d.top_factors_method}</p>`;
+  }catch(err){ $("formError").textContent="Prediction failed: "+err.message; }
+  finally{ $("loading").style.display="none"; $("predictBtn").disabled=false; }
+};
+$("uploadBtn").onclick=async ()=>{
+  const file=$("csvFile").files[0]; if(!file){$("uploadMsg").textContent="Choose a CSV file first.";return;}
+  const fd=new FormData(); fd.append("file",file);
+  $("uploadMsg").textContent="Uploading and scoring…";
+  const r=await fetch("/api/upload",{method:"POST",body:fd}); const d=await r.json();
+  $("uploadMsg").textContent = r.ok ? `Imported ${d.imported}, predicted ${d.predicted}, errors: ${d.errors.length}` + (d.errors.length? " — "+d.errors.map(e=>`row ${e.row}: ${e.error}`).join("; "):"")
+    : "Upload failed: "+(d.detail||r.status);
+  loadDash(); loadCustomers();
+};
+$("refreshBtn").onclick=loadCustomers; $("search").oninput=loadCustomers;
+loadModel(); loadDash(); loadCustomers();
+</script>
+</body>
+</html>
